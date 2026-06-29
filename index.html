@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hashcash NG</title>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --panel: #fffaf2;
+      --ink: #1d1b18;
+      --muted: #665d50;
+      --accent: #b85c38;
+      --accent-strong: #8f4023;
+      --border: #d8c8af;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(184, 92, 56, 0.24), transparent 30%),
+        radial-gradient(circle at bottom right, rgba(143, 64, 35, 0.18), transparent 35%),
+        linear-gradient(160deg, #efe4d2, var(--bg));
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    main {
+      width: min(760px, 100%);
+      background: rgba(255, 250, 242, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 20px 60px rgba(58, 41, 29, 0.16);
+      backdrop-filter: blur(8px);
+    }
+
+    main.simple {
+      width: min(560px, 100%);
+      text-align: center;
+      padding: 44px 28px 24px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    p {
+      color: var(--muted);
+      margin: 0 0 20px;
+      line-height: 1.5;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+      color: var(--muted);
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font: inherit;
+      color: var(--ink);
+      background: #fffdf9;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 22px 0 18px;
+    }
+
+    #simpleActions {
+      justify-content: center;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font: inherit;
+      cursor: pointer;
+      color: #fff8f1;
+      background: var(--accent);
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      background: var(--accent-strong);
+    }
+
+    button.secondary {
+      background: #75624b;
+    }
+
+    .hero-button {
+      width: 100%;
+      min-height: 180px;
+      font-size: clamp(1.8rem, 6vw, 3.4rem);
+      letter-spacing: -0.04em;
+    }
+
+    button:disabled {
+      cursor: default;
+      opacity: 0.55;
+    }
+
+    .status {
+      border-top: 1px solid var(--border);
+      padding-top: 18px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .meter {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #eadbc5;
+    }
+
+    .meter > div {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #d89a66);
+      transition: width 0.15s ease;
+    }
+
+    code {
+      display: block;
+      padding: 14px;
+      border-radius: 12px;
+      background: #f7efe2;
+      border: 1px solid var(--border);
+      word-break: break-all;
+      white-space: pre-wrap;
+    }
+
+    code.success {
+      font-size: clamp(1.1rem, 2.6vw, 1.6rem);
+      color: #155b2d;
+      background: #e8f6ea;
+      border-color: #8dcb99;
+      font-weight: 700;
+    }
+
+    .hint {
+      min-height: 1.3em;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .tiny-link {
+      margin-top: 18px;
+      font-size: 0.72rem;
+    }
+
+    .tiny-link a {
+      color: var(--muted);
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <main id="app">
+    <h1>Hashcash NG</h1>
+    <p id="introText">Generate a verifiable proof-of-work token in the browser.</p>
+
+    <div id="advancedControls" class="grid">
+      <div>
+        <label for="resource">Resource</label>
+        <input id="resource" value="monperrus.net" autocomplete="off">
+      </div>
+      <div>
+        <label for="seconds">Target Seconds</label>
+        <input id="seconds" type="number" value="60" min="5" max="600">
+      </div>
+      <div>
+        <label for="bits">Difficulty Bits</label>
+        <input id="bits" type="number" value="0" min="1" max="40">
+      </div>
+    </div>
+
+    <div id="advancedActions" class="actions">
+      <button id="calibrate">Calibrate Difficulty</button>
+      <button id="mine">Generate Token</button>
+      <button id="stop" class="secondary" disabled>Stop</button>
+    </div>
+
+    <div id="simpleActions" class="actions hidden">
+      <button id="simpleMine" class="hero-button">Generate Token</button>
+      <button id="simpleStop" class="secondary" disabled>Stop</button>
+    </div>
+
+    <div class="status">
+      <div id="statusText">Ready.</div>
+      <div class="meter"><div id="progressBar"></div></div>
+      <div id="stats"></div>
+      <code id="tokenOutput">No token generated yet.</code>
+      <div id="tokenHint" class="hint"></div>
+    </div>
+
+    <div id="advancedLink" class="tiny-link hidden">
+      <a href="?advanced=1">advanced</a>
+    </div>
+  </main>
+
+  <script>
+    const app = document.getElementById("app");
+    const encoder = new TextEncoder();
+    const introText = document.getElementById("introText");
+    const advancedControls = document.getElementById("advancedControls");
+    const advancedActions = document.getElementById("advancedActions");
+    const simpleActions = document.getElementById("simpleActions");
+    const advancedLink = document.getElementById("advancedLink");
+    const resourceInput = document.getElementById("resource");
+    const secondsInput = document.getElementById("seconds");
+    const bitsInput = document.getElementById("bits");
+    const calibrateButton = document.getElementById("calibrate");
+    const mineButton = document.getElementById("mine");
+    const simpleMineButton = document.getElementById("simpleMine");
+    const stopButton = document.getElementById("stop");
+    const simpleStopButton = document.getElementById("simpleStop");
+    const statusText = document.getElementById("statusText");
+    const stats = document.getElementById("stats");
+    const tokenOutput = document.getElementById("tokenOutput");
+    const tokenHint = document.getElementById("tokenHint");
+    const progressBar = document.getElementById("progressBar");
+    const isAdvanced = new URLSearchParams(window.location.search).get("advanced") === "1";
+
+    let stopRequested = false;
+
+    function utcTimestamp() {
+      const now = new Date();
+      const pad = (value) => String(value).padStart(2, "0");
+      return [
+        now.getUTCFullYear(),
+        pad(now.getUTCMonth() + 1),
+        pad(now.getUTCDate())
+      ].join("") + [
+        pad(now.getUTCHours()),
+        pad(now.getUTCMinutes()),
+        pad(now.getUTCSeconds())
+      ].join("");
+    }
+
+    function randomHex(bytes) {
+      const values = crypto.getRandomValues(new Uint8Array(bytes));
+      return Array.from(values, (value) => value.toString(16).padStart(2, "0")).join("");
+    }
+
+    function leadingZeroBits(buffer) {
+      let bits = 0;
+      for (const byte of new Uint8Array(buffer)) {
+        if (byte === 0) {
+          bits += 8;
+          continue;
+        }
+        for (let mask = 0x80; mask > 0; mask >>= 1) {
+          if (byte & mask) {
+            return bits;
+          }
+          bits += 1;
+        }
+      }
+      return bits;
+    }
+
+    async function sha256(text) {
+      return crypto.subtle.digest("SHA-256", encoder.encode(text));
+    }
+
+    async function benchmarkHashrate(sampleSize = 300) {
+      const start = performance.now();
+      for (let i = 0; i < sampleSize; i += 1) {
+        await sha256(`benchmark:${i}`);
+      }
+      const elapsedSeconds = (performance.now() - start) / 1000;
+      return sampleSize / elapsedSeconds;
+    }
+
+    async function calibrate() {
+      const targetSeconds = Math.max(5, Number(secondsInput.value) || 60);
+      setBusy(true);
+      statusText.textContent = "Calibrating hash rate...";
+      stats.textContent = "Running a short local benchmark.";
+      tokenOutput.classList.remove("success");
+      tokenHint.textContent = "";
+      progressBar.style.width = "8%";
+
+      try {
+        const hashrate = await benchmarkHashrate();
+        const recommendedBits = Math.max(1, Math.floor(Math.log2(hashrate * targetSeconds)));
+        bitsInput.value = String(recommendedBits);
+        statusText.textContent = "Calibration complete.";
+        stats.textContent = `Estimated ${Math.round(hashrate).toLocaleString()} hashes/sec. Recommended difficulty: ${recommendedBits} bits for about ${targetSeconds} seconds.`;
+        progressBar.style.width = "100%";
+      } catch (error) {
+        statusText.textContent = "Calibration failed.";
+        stats.textContent = error instanceof Error ? error.message : String(error);
+        progressBar.style.width = "0%";
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function setBusy(isBusy) {
+      calibrateButton.disabled = isBusy;
+      mineButton.disabled = isBusy;
+      simpleMineButton.disabled = isBusy;
+      stopButton.disabled = !isBusy;
+      simpleStopButton.disabled = !isBusy;
+    }
+
+    async function mineToken() {
+      const resource = resourceInput.value.trim();
+      const bits = Number(bitsInput.value);
+
+      if (!resource) {
+        statusText.textContent = "Resource is required.";
+        return;
+      }
+      if (resource.includes(":")) {
+        statusText.textContent = "Resource must not contain ':'.";
+        return;
+      }
+      if (!Number.isFinite(bits) || bits < 1 || bits > 40) {
+        statusText.textContent = "Difficulty must be between 1 and 40 bits.";
+        return;
+      }
+
+      stopRequested = false;
+      setBusy(true);
+      progressBar.style.width = "0%";
+
+      const issuedAt = utcTimestamp();
+      const salt = randomHex(8);
+      const prefix = `H1:${bits}:${issuedAt}:${resource}:${salt}:`;
+      const expectedTrials = 2 ** bits;
+      const startedAt = performance.now();
+      let counter = 0;
+
+      statusText.textContent = "Mining token...";
+      tokenOutput.textContent = "Working...";
+      tokenOutput.classList.remove("success");
+      tokenHint.textContent = "";
+
+      try {
+        while (!stopRequested) {
+          for (let batch = 0; batch < 250; batch += 1) {
+            const token = `${prefix}${counter.toString(16)}`;
+            const digest = await sha256(token);
+            if (leadingZeroBits(digest) >= bits) {
+              const elapsedSeconds = (performance.now() - startedAt) / 1000;
+              statusText.textContent = "Token found.";
+              stats.textContent = `Counter ${counter.toLocaleString()} after ${elapsedSeconds.toFixed(1)}s.`;
+              tokenOutput.textContent = token;
+              tokenOutput.classList.add("success");
+              tokenHint.textContent = "you can now copy this token in the subject of your email";
+              progressBar.style.width = "100%";
+              setBusy(false);
+              return;
+            }
+            counter += 1;
+          }
+
+          const elapsedSeconds = (performance.now() - startedAt) / 1000;
+          const hashRate = counter / Math.max(elapsedSeconds, 0.001);
+          const progress = Math.min(counter / expectedTrials, 0.98);
+          progressBar.style.width = `${Math.max(progress * 100, 1)}%`;
+          stats.textContent = `${counter.toLocaleString()} attempts, ${Math.round(hashRate).toLocaleString()} hashes/sec, elapsed ${elapsedSeconds.toFixed(1)}s.`;
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+
+        statusText.textContent = "Mining stopped.";
+        stats.textContent = `Stopped after ${counter.toLocaleString()} attempts.`;
+      } catch (error) {
+        statusText.textContent = "Mining failed.";
+        stats.textContent = error instanceof Error ? error.message : String(error);
+      } finally {
+        if (stopRequested) {
+          tokenOutput.textContent = "No token generated.";
+          tokenOutput.classList.remove("success");
+          tokenHint.textContent = "";
+          progressBar.style.width = "0%";
+        }
+        setBusy(false);
+      }
+    }
+
+    function stopMining() {
+      stopRequested = true;
+    }
+
+    function applyMode() {
+      if (isAdvanced) {
+        app.classList.remove("simple");
+        introText.textContent = "Generate a verifiable proof-of-work token in the browser. The page measures your machine first, then picks a difficulty intended to land near one minute of work.";
+        advancedControls.classList.remove("hidden");
+        advancedActions.classList.remove("hidden");
+        simpleActions.classList.add("hidden");
+        advancedLink.classList.add("hidden");
+        return;
+      }
+
+      app.classList.add("simple");
+      introText.textContent = "Generate a proof-of-work token for monperrus.net.";
+      advancedControls.classList.add("hidden");
+      advancedActions.classList.add("hidden");
+      simpleActions.classList.remove("hidden");
+      advancedLink.classList.remove("hidden");
+    }
+
+    stopButton.addEventListener("click", stopMining);
+    simpleStopButton.addEventListener("click", stopMining);
+    calibrateButton.addEventListener("click", calibrate);
+    mineButton.addEventListener("click", mineToken);
+    simpleMineButton.addEventListener("click", async () => {
+      if (Number(bitsInput.value) < 1) {
+        await calibrate();
+      }
+      await mineToken();
+    });
+
+    applyMode();
+    calibrate();
+  </script>
+</body>
+</html>
