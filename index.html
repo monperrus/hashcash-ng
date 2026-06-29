@@ -62,6 +62,10 @@
       line-height: 1.5;
     }
 
+    p a {
+      color: var(--accent-strong);
+    }
+
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -193,6 +197,7 @@
   <main id="app">
     <h1>Hashcash NG</h1>
     <p id="introText">Generate a verifiable proof-of-work token in the browser.</p>
+    <p>Read the original paper: <a href="https://hashcash.org/papers/hashcash.pdf" target="_blank" rel="noopener noreferrer">Hashcash - A Denial of Service Counter-Measure</a>.</p>
 
     <div id="advancedControls" class="grid">
       <div>
